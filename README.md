@@ -6,7 +6,7 @@
 [![Dependencies](https://img.shields.io/badge/dependencies-0-e4e4e7?style=flat-square)](./package.json)
 
 Refined themes, balanced frosted glass surfaces, real-time PC hardware telemetry HUD, interactive **Click-to-Unlock** boot screens, and an in-app **BetterLook Studio** for **OpenCode Desktop** (Electron). Zero external npm dependencies.
-
+<img width="1493" height="883" alt="{6A357764-1A30-4227-A6AF-5DDAC7256E60}" src="https://github.com/user-attachments/assets/63cb7a52-f8ca-4312-8e6b-d1afc3cdfcd3" />
 ## Features
 
 - **8 Curated Themes** — `Obsidian Glass`, `Phosphor Mono`, `Amber Instrument`, `Nordic Frost`, `Sakura Ink`, `Tokyo Midnight`, `Ember Carbon`, and `Stealth Mono`, plus custom accent colors, surface opacity/blur controls, and 3 panel contrast presets (`Clear`, `Balanced`, `Readable`).
