@@ -1,0 +1,40 @@
+{
+  "name": "betterlook-opencode",
+  "version": "1.1.0",
+  "description": "Refined themes, frosted glass surfaces, live PC hardware HUD, interactive boot lock screens, and customization studio for OpenCode Desktop.",
+  "private": false,
+  "license": "MIT",
+  "type": "commonjs",
+  "keywords": [
+    "opencode",
+    "opencode-desktop",
+    "theme",
+    "skin",
+    "electron",
+    "glassmorphism",
+    "customization",
+    "hud"
+  ],
+  "bin": {
+    "betterlook-opencode": "./src/cli.js",
+    "betterlook": "./src/cli.js"
+  },
+  "files": [
+    "src/",
+    "demo/",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "status": "node src/cli.js status",
+    "apply": "node src/cli.js apply",
+    "revert": "node src/cli.js revert",
+    "doctor": "node src/cli.js doctor",
+    "launch": "node src/cli.js launch",
+    "demo": "node src/demo-server.js",
+    "test": "node tests/asar.test.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

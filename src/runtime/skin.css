@@ -1,0 +1,647 @@
+/* ==========================================================================
+   betterlook-opencode — Precision Surface & Interaction Layer (v1.0.0)
+   Restrained, tactile design (Linear / Raycast / Teenage Engineering feel).
+   Targets semantic OpenCode attributes and CSS variables to survive updates.
+   ========================================================================== */
+
+:root {
+  --oc-surface-rgb: 12, 12, 15;
+  --oc-surface-alpha: 0.68;
+  --oc-surface-blur: 16px;
+  --oc-panel-alpha: calc(var(--oc-surface-alpha) * 0.72);
+  --oc-panel-blur: calc(var(--oc-surface-blur) * 0.75);
+  --oc-header-alpha: 0.97;
+  --oc-accent: #7dd3fc;
+  --oc-accent-rgb: 125, 211, 252;
+  --oc-accent-2: #e4e4e7;
+  --oc-accent-2-rgb: 228, 228, 231;
+  --oc-plan: #fbbf24;
+  --oc-plan-rgb: 251, 191, 36;
+  --oc-active-rgb: var(--oc-accent-rgb);
+  --oc-bg-dim: 0.44;
+  --oc-bg-blur: 0px;
+  --oc-bg-vignette: 0.36;
+  --oc-radius: 12px;
+  --oc-font-scale: 1;
+  --oc-chat-max-w: 820px;
+  --oc-sidebar-w: 248px;
+  --oc-mx: 50%;
+  --oc-my: 50%;
+}
+
+/* Panel contrast presets (Clear / Balanced / Readable) */
+html.oc-skin-contrast-clear {
+  --oc-panel-alpha: calc(var(--oc-surface-alpha) * 0.38);
+  --oc-panel-blur: calc(var(--oc-surface-blur) * 0.38);
+  --oc-header-alpha: 0.95;
+}
+
+html.oc-skin-contrast-balanced {
+  --oc-panel-alpha: calc(var(--oc-surface-alpha) * 0.72);
+  --oc-panel-blur: calc(var(--oc-surface-blur) * 0.75);
+  --oc-header-alpha: 0.97;
+}
+
+html.oc-skin-contrast-readable {
+  --oc-panel-alpha: min(0.92, calc(var(--oc-surface-alpha) * 1.06 + 0.14));
+  --oc-panel-blur: var(--oc-surface-blur);
+  --oc-header-alpha: 0.99;
+}
+
+/* Keep nested base/deep surfaces clear so backgrounds and wallpapers remain visible */
+html.oc-skin-enabled:not(.oc-skin-zen),
+html.oc-skin-enabled:not(.oc-skin-zen) body {
+  background-color: #09090b !important;
+  --background-base: transparent;
+  --background-weak: rgba(var(--oc-surface-rgb), calc(var(--oc-surface-alpha) * 0.72));
+  --background-strong: rgba(var(--oc-surface-rgb), calc(var(--oc-surface-alpha) * 0.92));
+  --background-stronger: rgba(var(--oc-surface-rgb), min(0.96, calc(var(--oc-surface-alpha) + 0.14)));
+  --v2-background-bg-base: transparent;
+  --v2-background-bg-deep: transparent;
+  --v2-background-bg-layer-01: rgba(var(--oc-surface-rgb), calc(var(--oc-surface-alpha) * 0.78));
+  --v2-background-bg-layer-02: rgba(var(--oc-surface-rgb), calc(var(--oc-surface-alpha) * 0.92));
+  --v2-background-bg-layer-03: rgba(var(--oc-surface-rgb), min(0.96, calc(var(--oc-surface-alpha) + 0.1)));
+  --border-focus: rgba(var(--oc-active-rgb), 0.55);
+  --v2-border-border-focus: rgba(var(--oc-active-rgb), 0.55);
+}
+
+html.oc-skin-enabled #root {
+  position: relative;
+  z-index: 1;
+  background: transparent !important;
+}
+
+/* ==========================================================================
+   Background, Media, Vignette & Soft Pointer Glow
+   ========================================================================== */
+#oc-skin-bg-root {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(var(--oc-accent-rgb), 0.06), transparent 62%),
+    #09090b;
+  transition: opacity 260ms ease;
+}
+
+html.oc-skin-zen #oc-skin-bg-root,
+html.oc-skin-zen #oc-skin-fx-canvas {
+  opacity: 0 !important;
+}
+
+#oc-skin-bg-canvas,
+#oc-skin-bg-img,
+#oc-skin-bg-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: blur(var(--oc-bg-blur));
+  transform: scale(1.02);
+  transition: opacity 280ms ease;
+}
+
+#oc-skin-bg-img,
+#oc-skin-bg-video {
+  display: none;
+}
+
+#oc-skin-bg-dim {
+  position: absolute;
+  inset: 0;
+  background: rgba(8, 8, 11, var(--oc-bg-dim));
+  transition: background-color 320ms ease;
+}
+
+#oc-skin-bg-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse at center,
+    transparent 42%,
+    rgba(0, 0, 0, var(--oc-bg-vignette)) 100%
+  );
+}
+
+#oc-skin-spotlight {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    380px circle at var(--oc-mx) var(--oc-my),
+    rgba(var(--oc-active-rgb), 0.075),
+    transparent 68%
+  );
+  transition: opacity 260ms ease;
+}
+
+html.oc-skin-no-spotlight #oc-skin-spotlight {
+  opacity: 0;
+}
+
+#oc-skin-fx-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 2147483000;
+  pointer-events: none;
+}
+
+/* ==========================================================================
+   Uniform Frosted Workspace Panels (Chat, Review Pane, Sidebar, Terminal)
+   Prevents uneven left-vs-right blur mismatch and double-blurring inside main.
+   ========================================================================== */
+html.oc-skin-enabled:not(.oc-skin-zen).oc-skin-glass main {
+  background-color: rgba(var(--oc-surface-rgb), var(--oc-panel-alpha)) !important;
+  backdrop-filter: blur(var(--oc-panel-blur)) saturate(130%);
+  -webkit-backdrop-filter: blur(var(--oc-panel-blur)) saturate(130%);
+}
+
+/* Right review panel sits inside <main>: subtle divider tint, no stacked blur */
+html.oc-skin-enabled:not(.oc-skin-zen) #review-panel,
+html.oc-skin-enabled:not(.oc-skin-zen) [data-component="session-review"],
+html.oc-skin-enabled:not(.oc-skin-zen) [data-component="session-review-v2"] {
+  background-color: rgba(var(--oc-surface-rgb), calc(var(--oc-panel-alpha) * 0.22)) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border-inline-start: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+html.oc-skin-enabled:not(.oc-skin-zen) [data-slot="session-review-v2-sidebar"] {
+  background-color: rgba(var(--oc-surface-rgb), calc(var(--oc-panel-alpha) * 0.34)) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border-inline-end: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+html.oc-skin-enabled:not(.oc-skin-zen) #terminal-panel {
+  background-color: rgba(var(--oc-surface-rgb), min(0.92, calc(var(--oc-panel-alpha) + 0.24))) !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+/* Left navigation sidebars (real OpenCode rail/nav + demo sidebar) */
+html.oc-skin-enabled:not(.oc-skin-zen).oc-skin-glass aside.sidebar,
+html.oc-skin-enabled:not(.oc-skin-zen).oc-skin-glass [data-component="sidebar-rail"],
+html.oc-skin-enabled:not(.oc-skin-zen).oc-skin-glass [data-component="sidebar-nav-desktop"],
+html.oc-skin-enabled:not(.oc-skin-zen).oc-skin-glass [data-component="sidebar-nav-mobile"] {
+  background-color: rgba(var(--oc-surface-rgb), min(0.92, calc(var(--oc-panel-alpha) + 0.14))) !important;
+  backdrop-filter: blur(var(--oc-panel-blur)) saturate(135%);
+  -webkit-backdrop-filter: blur(var(--oc-panel-blur)) saturate(135%);
+  border-inline-end: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+/* ==========================================================================
+   High-Contrast Frosted Sticky Headers, Tabbars & Topbars
+   Prevents scrolled chat text from bleeding behind sticky "Greeting" headers.
+   ========================================================================== */
+html.oc-skin-enabled:not(.oc-skin-zen) .sticky.top-0,
+html.oc-skin-enabled:not(.oc-skin-zen) [data-slot="titlebar-v2"],
+html.oc-skin-enabled:not(.oc-skin-zen) [data-component="sticky-accordion-header"],
+html.oc-skin-enabled:not(.oc-skin-zen) [data-slot="session-turn-diffs-header"],
+html.oc-skin-enabled:not(.oc-skin-zen) [data-slot="list-header"],
+html.oc-skin-enabled:not(.oc-skin-zen) .settings-v2-tab-header,
+html.oc-skin-enabled:not(.oc-skin-zen) .session-review-v2-tabs-bar,
+html.oc-skin-enabled:not(.oc-skin-zen) .session-review-v2-sidebar-toggle-slot,
+html.oc-skin-enabled:not(.oc-skin-zen) [data-component="session-header"],
+html.oc-skin-enabled:not(.oc-skin-zen) .session-sticky-header,
+html.oc-skin-enabled:not(.oc-skin-zen) .topbar {
+  background-color: rgba(var(--oc-surface-rgb), var(--oc-header-alpha)) !important;
+  background-image: none !important;
+  backdrop-filter: blur(calc(var(--oc-surface-blur) + 4px)) saturate(145%);
+  -webkit-backdrop-filter: blur(calc(var(--oc-surface-blur) + 4px)) saturate(145%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+html.oc-skin-enabled:not(.oc-skin-zen) .session-sticky-header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+
+/* Keep sticky session title bar 100% crisp with zero ghosting of scrolled text */
+html.oc-skin-enabled:not(.oc-skin-zen) .sticky.top-0.z-30,
+html.oc-skin-enabled:not(.oc-skin-zen) [data-component="session-header"],
+html.oc-skin-enabled:not(.oc-skin-zen) .session-sticky-header {
+  background-color: rgba(var(--oc-surface-rgb), 0.98) !important;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.26);
+}
+
+/* ==========================================================================
+   Deep Layout Customization (Sidebar, Chat Width, Radius, Typography Scale)
+   Scoped to real navigation sidebars so #review-panel / #terminal-panel
+   are never distorted or clipped at the viewport edge.
+   ========================================================================== */
+html.oc-skin-enabled:not(.oc-skin-zen):not(.oc-skin-compact-sidebar) aside.sidebar {
+  width: var(--oc-sidebar-w);
+  flex-basis: var(--oc-sidebar-w);
+}
+
+html.oc-skin-enabled:not(.oc-skin-zen).oc-skin-compact-sidebar aside.sidebar {
+  width: 64px !important;
+  min-width: 64px !important;
+  flex-basis: 64px !important;
+  padding-inline: 8px !important;
+  overflow: hidden;
+}
+
+html.oc-skin-enabled:not(.oc-skin-zen).oc-skin-compact-sidebar aside.sidebar .kbd-hint,
+html.oc-skin-enabled:not(.oc-skin-zen).oc-skin-compact-sidebar aside.sidebar .demo-label,
+html.oc-skin-enabled:not(.oc-skin-zen).oc-skin-compact-sidebar aside.sidebar .side-footer,
+html.oc-skin-enabled:not(.oc-skin-zen).oc-skin-compact-sidebar aside.sidebar .badge {
+  display: none !important;
+}
+
+html.oc-skin-enabled:not(.oc-skin-zen).oc-skin-compact-sidebar aside.sidebar button,
+html.oc-skin-enabled:not(.oc-skin-zen).oc-skin-compact-sidebar aside.sidebar [data-component="button"],
+html.oc-skin-enabled:not(.oc-skin-zen).oc-skin-compact-sidebar aside.sidebar [data-component="button-v2"] {
+  justify-content: center;
+  padding-inline: 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+html.oc-skin-enabled:not(.oc-skin-zen) [data-component="session-turn"] {
+  max-width: var(--oc-chat-max-w);
+  margin-inline: auto;
+  box-sizing: border-box;
+}
+
+html.oc-skin-enabled:not(.oc-skin-zen) .chat-feed,
+html.oc-skin-enabled:not(.oc-skin-zen) .prompt-wrap {
+  width: 100%;
+  max-width: var(--oc-chat-max-w) !important;
+  margin-inline: auto;
+}
+
+html.oc-skin-enabled:not(.oc-skin-zen) [data-component="assistant-message"],
+html.oc-skin-enabled:not(.oc-skin-zen) [data-component="user-message"],
+html.oc-skin-enabled:not(.oc-skin-zen) [data-component="markdown"],
+html.oc-skin-enabled:not(.oc-skin-zen) .msg {
+  font-size: calc(13.5px * var(--oc-font-scale));
+}
+
+html.oc-skin-enabled:not(.oc-skin-zen) [data-component="markdown-code"],
+html.oc-skin-enabled:not(.oc-skin-zen) [data-component="assistant-message"] pre,
+html.oc-skin-enabled:not(.oc-skin-zen) .msg pre {
+  font-size: calc(12px * var(--oc-font-scale));
+}
+
+html.oc-skin-enabled:not(.oc-skin-zen) .prompt-textarea,
+html.oc-skin-enabled:not(.oc-skin-zen) [data-component="prompt-input"],
+html.oc-skin-enabled:not(.oc-skin-zen) [data-component="dock-prompt"] textarea {
+  font-size: calc(13.5px * var(--oc-font-scale));
+}
+
+/* ==========================================================================
+   Natural Tactile Controls — GPU-Only Transitions & 1px Specular Hairlines
+   ========================================================================== */
+html.oc-skin-enabled:not(.oc-skin-zen) [data-component="button"],
+html.oc-skin-enabled:not(.oc-skin-zen) [data-component="button-v2"],
+html.oc-skin-enabled:not(.oc-skin-zen) [data-component="icon-button"],
+html.oc-skin-enabled:not(.oc-skin-zen) [data-component="icon-button-v2"],
+html.oc-skin-enabled:not(.oc-skin-zen) [data-component="split-button-v2"] {
+  border-color: rgba(255, 255, 255, 0.09);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  transition:
+    transform 140ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 150ms ease,
+    border-color 150ms ease,
+    background-color 150ms ease;
+}
+
+html.oc-skin-enabled:not(.oc-skin-zen) [data-component="button"],
+html.oc-skin-enabled:not(.oc-skin-zen) [data-component="button-v2"],
+html.oc-skin-enabled:not(.oc-skin-zen) [data-component="split-button-v2"] {
+  border-radius: max(6px, calc(var(--oc-radius) - 4px));
+}
+
+html.oc-skin-enabled:not(.oc-skin-zen) [data-component="button"]:hover,
+html.oc-skin-enabled:not(.oc-skin-zen) [data-component="button-v2"]:hover,
+html.oc-skin-enabled:not(.oc-skin-zen) [data-component="icon-button"]:hover,
+html.oc-skin-enabled:not(.oc-skin-zen) [data-component="icon-button-v2"]:hover,
+html.oc-skin-enabled:not(.oc-skin-zen) [data-component="split-button-v2"]:hover {
+  border-color: rgba(var(--oc-active-rgb), 0.34) !important;
+  background-color: rgba(255, 255, 255, 0.065);
+}
+
+html.oc-skin-enabled:not(.oc-skin-zen) [data-component="button"]:active,
+html.oc-skin-enabled:not(.oc-skin-zen) [data-component="button-v2"]:active,
+html.oc-skin-enabled:not(.oc-skin-zen) [data-component="icon-button"]:active,
+html.oc-skin-enabled:not(.oc-skin-zen) [data-component="icon-button-v2"]:active,
+html.oc-skin-enabled:not(.oc-skin-zen) [data-component="split-button-v2"]:active {
+  transform: scale(0.975);
+}
+
+html.oc-skin-enabled:not(.oc-skin-zen) [data-component="button"][data-variant="primary"],
+html.oc-skin-enabled:not(.oc-skin-zen) [data-component="button-v2"][data-variant="primary"],
+html.oc-skin-enabled:not(.oc-skin-zen) [data-component="button"][data-active="true"],
+html.oc-skin-enabled:not(.oc-skin-zen) [data-component="button-v2"][data-active="true"] {
+  background-color: rgba(var(--oc-active-rgb), 0.15) !important;
+  border-color: rgba(var(--oc-active-rgb), 0.42) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.11);
+}
+
+html.oc-skin-enabled:not(.oc-skin-zen) [data-component="button"]:focus-visible,
+html.oc-skin-enabled:not(.oc-skin-zen) [data-component="button-v2"]:focus-visible,
+html.oc-skin-enabled:not(.oc-skin-zen) [data-component="icon-button"]:focus-visible,
+html.oc-skin-enabled:not(.oc-skin-zen) [data-component="icon-button-v2"]:focus-visible {
+  outline: 2px solid rgba(var(--oc-active-rgb), 0.45);
+  outline-offset: 1px;
+}
+
+/* Tabs v2 */
+html.oc-skin-enabled:not(.oc-skin-zen) [data-component="tabs-v2"] {
+  border-radius: max(6px, calc(var(--oc-radius) - 4px));
+}
+
+html.oc-skin-enabled:not(.oc-skin-zen) [data-component="tabs-v2"] [role="tab"],
+html.oc-skin-enabled:not(.oc-skin-zen) [data-component="tabs-v2"] [data-slot="tabs-trigger"],
+html.oc-skin-enabled:not(.oc-skin-zen) [data-component="tabs-v2"] [data-slot="tabs-v2-trigger"] {
+  border-radius: max(5px, calc(var(--oc-radius) - 5px));
+  border: 1px solid transparent;
+  transition:
+    transform 140ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 150ms ease,
+    border-color 150ms ease,
+    background-color 150ms ease;
+}
+
+html.oc-skin-enabled:not(.oc-skin-zen) [data-component="tabs-v2"] [role="tab"]:hover,
+html.oc-skin-enabled:not(.oc-skin-zen) [data-component="tabs-v2"] [data-slot="tabs-trigger"]:hover,
+html.oc-skin-enabled:not(.oc-skin-zen) [data-component="tabs-v2"] [data-slot="tabs-v2-trigger"]:hover {
+  background-color: rgba(255, 255, 255, 0.05);
+}
+
+html.oc-skin-enabled:not(.oc-skin-zen) [data-component="tabs-v2"] [role="tab"][aria-selected="true"],
+html.oc-skin-enabled:not(.oc-skin-zen) [data-component="tabs-v2"] [data-slot="tabs-trigger"][data-selected],
+html.oc-skin-enabled:not(.oc-skin-zen) [data-component="tabs-v2"] [data-slot="tabs-trigger"][data-active="true"],
+html.oc-skin-enabled:not(.oc-skin-zen) [data-component="tabs-v2"] [data-slot="tabs-v2-trigger"][data-selected] {
+  background-color: rgba(var(--oc-active-rgb), 0.14);
+  border-color: rgba(var(--oc-active-rgb), 0.34);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+/* Menus & Floating Surfaces */
+html.oc-skin-enabled:not(.oc-skin-zen) [data-component="menu-v2-content"],
+html.oc-skin-enabled:not(.oc-skin-zen) [data-component="popover-content"],
+html.oc-skin-enabled:not(.oc-skin-zen) [data-component="dropdown-menu-content"],
+html.oc-skin-enabled:not(.oc-skin-zen) [data-component="context-menu-content"],
+html.oc-skin-enabled:not(.oc-skin-zen) [data-component="select-content"] {
+  background: rgba(var(--oc-surface-rgb), min(0.95, calc(var(--oc-surface-alpha) + 0.18))) !important;
+  backdrop-filter: blur(var(--oc-surface-blur)) saturate(135%);
+  -webkit-backdrop-filter: blur(var(--oc-surface-blur)) saturate(135%);
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  border-radius: var(--oc-radius) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 14px 36px rgba(0, 0, 0, 0.48);
+}
+
+html.oc-skin-enabled:not(.oc-skin-zen) [data-component="menu-v2-content"] [role="menuitem"],
+html.oc-skin-enabled:not(.oc-skin-zen) [data-component="menu-v2-content"] [data-slot="menu-item"],
+html.oc-skin-enabled:not(.oc-skin-zen) [data-component="menu-v2-item"] {
+  border-radius: max(5px, calc(var(--oc-radius) - 5px));
+  transition:
+    transform 120ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 140ms ease,
+    border-color 140ms ease;
+}
+
+html.oc-skin-enabled:not(.oc-skin-zen) [data-component="menu-v2-content"] [role="menuitem"]:hover,
+html.oc-skin-enabled:not(.oc-skin-zen) [data-component="menu-v2-content"] [data-slot="menu-item"][data-highlighted],
+html.oc-skin-enabled:not(.oc-skin-zen) [data-component="menu-v2-item"]:hover {
+  background-color: rgba(var(--oc-active-rgb), 0.12);
+}
+
+/* Inputs & Text Fields */
+html.oc-skin-enabled:not(.oc-skin-zen) [data-component="input"],
+html.oc-skin-enabled:not(.oc-skin-zen) [data-component="input-v2"],
+html.oc-skin-enabled:not(.oc-skin-zen) [data-component="text-input-v2"],
+html.oc-skin-enabled:not(.oc-skin-zen) [data-component="textarea-v2"] {
+  border-radius: max(6px, calc(var(--oc-radius) - 4px));
+  border-color: rgba(255, 255, 255, 0.1);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+html.oc-skin-enabled:not(.oc-skin-zen) [data-component="input"]:focus-within,
+html.oc-skin-enabled:not(.oc-skin-zen) [data-component="input-v2"]:focus-within,
+html.oc-skin-enabled:not(.oc-skin-zen) [data-component="text-input-v2"]:focus-within,
+html.oc-skin-enabled:not(.oc-skin-zen) [data-component="textarea-v2"]:focus-within {
+  border-color: rgba(var(--oc-active-rgb), 0.5) !important;
+}
+
+/* ==========================================================================
+   Frosted Dialogs, Cards & Real OpenCode Prompt Composer
+   Targets OpenCode's real contenteditable composer ([data-component="prompt-input-v2"]
+   and form:has([data-component="prompt-input"])) as well as dock-prompt & demo.
+   ========================================================================== */
+html.oc-skin-enabled:not(.oc-skin-zen).oc-skin-mode-plan {
+  --oc-active-rgb: var(--oc-plan-rgb);
+}
+
+html.oc-skin-enabled:not(.oc-skin-zen) [data-component="dialog-v2"] [data-slot="dialog-content"],
+html.oc-skin-enabled:not(.oc-skin-zen) [data-component="dialog"],
+html.oc-skin-enabled:not(.oc-skin-zen) [data-component="card"] {
+  border-radius: var(--oc-radius) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 18px 48px rgba(0, 0, 0, 0.52);
+}
+
+html.oc-skin-enabled:not(.oc-skin-zen).oc-skin-glass [data-component="dialog-v2"] [data-slot="dialog-content"],
+html.oc-skin-enabled:not(.oc-skin-zen).oc-skin-glass [data-component="dialog"] {
+  background: rgba(var(--oc-surface-rgb), min(0.94, calc(var(--oc-surface-alpha) + 0.14))) !important;
+  backdrop-filter: blur(var(--oc-surface-blur)) saturate(135%);
+  -webkit-backdrop-filter: blur(var(--oc-surface-blur)) saturate(135%);
+}
+
+html.oc-skin-enabled:not(.oc-skin-zen) [data-component="prompt-input-v2"],
+html.oc-skin-enabled:not(.oc-skin-zen) form:has([data-component="prompt-input"]),
+html.oc-skin-enabled:not(.oc-skin-zen) [data-component="dock-prompt"],
+html.oc-skin-enabled:not(.oc-skin-zen) [data-oc-skin-prompt="true"],
+html.oc-skin-enabled:not(.oc-skin-zen) form:has(textarea) {
+  border-radius: var(--oc-radius) !important;
+}
+
+html.oc-skin-enabled:not(.oc-skin-zen).oc-skin-glass [data-component="prompt-input-v2"],
+html.oc-skin-enabled:not(.oc-skin-zen).oc-skin-glass form:has([data-component="prompt-input"]),
+html.oc-skin-enabled:not(.oc-skin-zen).oc-skin-glass [data-component="dock-prompt"],
+html.oc-skin-enabled:not(.oc-skin-zen).oc-skin-glass [data-oc-skin-prompt="true"],
+html.oc-skin-enabled:not(.oc-skin-zen).oc-skin-glass form:has(textarea) {
+  position: relative;
+  overflow: clip;
+  background: rgba(var(--oc-surface-rgb), min(0.95, calc(var(--oc-surface-alpha) + 0.18))) !important;
+  backdrop-filter: blur(calc(var(--oc-surface-blur) + 2px)) saturate(145%);
+  -webkit-backdrop-filter: blur(calc(var(--oc-surface-blur) + 2px)) saturate(145%);
+  border: 1px solid rgba(255, 255, 255, 0.13) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.09),
+    0 14px 38px rgba(0, 0, 0, 0.48);
+  transition: border-color 180ms ease, background-color 180ms ease;
+}
+
+html.oc-skin-enabled:not(.oc-skin-zen).oc-skin-glow [data-component="prompt-input-v2"]:focus-within,
+html.oc-skin-enabled:not(.oc-skin-zen).oc-skin-glow form:has([data-component="prompt-input"]):focus-within,
+html.oc-skin-enabled:not(.oc-skin-zen).oc-skin-glow [data-component="dock-prompt"]:focus-within,
+html.oc-skin-enabled:not(.oc-skin-zen).oc-skin-glow [data-oc-skin-prompt="true"]:focus-within,
+html.oc-skin-enabled:not(.oc-skin-zen).oc-skin-glow form:has(textarea):focus-within {
+  border-color: rgba(var(--oc-active-rgb), 0.58) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 0 0 1px rgba(var(--oc-active-rgb), 0.2),
+    0 16px 42px rgba(0, 0, 0, 0.52);
+}
+
+/* Travelling top shimmer line while AI is generating */
+@keyframes oc-skin-shimmer-x {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+
+html.oc-skin-enabled:not(.oc-skin-zen) [data-component="prompt-input-v2"]::before,
+html.oc-skin-enabled:not(.oc-skin-zen) form:has([data-component="prompt-input"])::before,
+html.oc-skin-enabled:not(.oc-skin-zen) [data-component="dock-prompt"]::before,
+html.oc-skin-enabled:not(.oc-skin-zen) [data-oc-skin-prompt="true"]::before,
+html.oc-skin-enabled:not(.oc-skin-zen) form:has(textarea)::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1.5px;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(var(--oc-active-rgb), 0.15) 22%,
+    rgba(var(--oc-active-rgb), 0.95) 50%,
+    rgba(var(--oc-active-rgb), 0.15) 78%,
+    transparent 100%
+  );
+  transition: opacity 220ms ease;
+}
+
+html.oc-skin-enabled:not(.oc-skin-zen).oc-skin-glow.oc-skin-streaming [data-component="prompt-input-v2"]::before,
+html.oc-skin-enabled:not(.oc-skin-zen).oc-skin-glow.oc-skin-streaming form:has([data-component="prompt-input"])::before,
+html.oc-skin-enabled:not(.oc-skin-zen).oc-skin-glow.oc-skin-streaming [data-component="dock-prompt"]::before,
+html.oc-skin-enabled:not(.oc-skin-zen).oc-skin-glow.oc-skin-streaming [data-oc-skin-prompt="true"]::before,
+html.oc-skin-enabled:not(.oc-skin-zen).oc-skin-glow.oc-skin-streaming form:has(textarea)::before {
+  opacity: 1;
+  animation: oc-skin-shimmer-x 1.45s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+/* Ultra-subtle bottom edge hairline when user types */
+html.oc-skin-enabled:not(.oc-skin-zen) [data-component="prompt-input-v2"]::after,
+html.oc-skin-enabled:not(.oc-skin-zen) form:has([data-component="prompt-input"])::after,
+html.oc-skin-enabled:not(.oc-skin-zen) [data-component="dock-prompt"]::after,
+html.oc-skin-enabled:not(.oc-skin-zen) [data-oc-skin-prompt="true"]::after,
+html.oc-skin-enabled:not(.oc-skin-zen) form:has(textarea)::after {
+  content: "";
+  position: absolute;
+  left: 16%;
+  right: 16%;
+  bottom: 0;
+  height: 1px;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(90deg, transparent, rgba(var(--oc-active-rgb), 0.65), transparent);
+  transition: opacity 240ms ease;
+}
+
+html.oc-skin-enabled:not(.oc-skin-zen).oc-skin-typing [data-component="prompt-input-v2"]::after,
+html.oc-skin-enabled:not(.oc-skin-zen).oc-skin-typing form:has([data-component="prompt-input"])::after,
+html.oc-skin-enabled:not(.oc-skin-zen).oc-skin-typing [data-component="dock-prompt"]::after,
+html.oc-skin-enabled:not(.oc-skin-zen).oc-skin-typing [data-oc-skin-prompt="true"]::after,
+html.oc-skin-enabled:not(.oc-skin-zen).oc-skin-typing form:has(textarea)::after {
+  opacity: 1;
+}
+
+/* ==========================================================================
+   Chat Messages, Code Blocks & Logo Restraint
+   ========================================================================== */
+@keyframes oc-skin-msg-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+html.oc-skin-enabled:not(.oc-skin-zen) [data-component="assistant-message"],
+html.oc-skin-enabled:not(.oc-skin-zen) [data-component="user-message"] {
+  border-radius: var(--oc-radius) !important;
+  animation: oc-skin-msg-in 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+html.oc-skin-enabled:not(.oc-skin-zen).oc-skin-glass [data-component="user-message"] {
+  background: rgba(var(--oc-active-rgb), 0.08) !important;
+  border: 1px solid rgba(var(--oc-active-rgb), 0.2) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+html.oc-skin-enabled:not(.oc-skin-zen).oc-skin-glass [data-component="assistant-message"] {
+  background: rgba(var(--oc-surface-rgb), min(0.86, calc(var(--oc-panel-alpha) + 0.14))) !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  border-left: 2px solid rgba(var(--oc-active-rgb), 0.62) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+html.oc-skin-enabled:not(.oc-skin-zen) [data-component="markdown-code"],
+html.oc-skin-enabled:not(.oc-skin-zen) pre {
+  border-radius: max(6px, calc(var(--oc-radius) - 4px)) !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  transition: border-color 160ms ease;
+}
+
+html.oc-skin-enabled:not(.oc-skin-zen) [data-component="markdown-code"]:hover,
+html.oc-skin-enabled:not(.oc-skin-zen) pre:hover {
+  border-color: rgba(var(--oc-active-rgb), 0.28) !important;
+}
+
+html.oc-skin-enabled:not(.oc-skin-zen) [data-component="logo-mark"] {
+  opacity: 0.72;
+  transition: opacity 220ms ease;
+}
+
+/* ==========================================================================
+   Clean 6px Scrollbars
+   ========================================================================== */
+html.oc-skin-enabled:not(.oc-skin-zen) ::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+html.oc-skin-enabled:not(.oc-skin-zen) ::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+html.oc-skin-enabled:not(.oc-skin-zen) ::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 999px;
+}
+
+html.oc-skin-enabled:not(.oc-skin-zen) *:hover::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+html.oc-skin-enabled:not(.oc-skin-zen) ::-webkit-scrollbar-thumb:hover {
+  background: rgba(var(--oc-active-rgb), 0.42);
+}
+
+/* Reduced motion: opt-in from BetterLook Studio (OS flag ignored on purpose) */
+html.oc-skin-reduce * {
+  animation-duration: 0.01ms !important;
+  transition-duration: 0.01ms !important;
+}

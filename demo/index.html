@@ -1,0 +1,587 @@
+<!doctype html>
+<html lang="vi" data-theme="oc-2" data-color-scheme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>BetterLook for OpenCode — v1.1 Preview</title>
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237dd3fc' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='2' y='2' width='20' height='20' rx='5' fill='%2309090b'/%3E%3Cpath d='M8 9l3 3-3 3M13 15h3'/%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="../src/runtime/skin.css" />
+    <style>
+      * { box-sizing: border-box; }
+      html, body {
+        margin: 0;
+        height: 100%;
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif;
+        color: #e4e4e7;
+        background: #09090b;
+        overflow: hidden;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      #root {
+        display: flex;
+        height: 100vh;
+        width: 100vw;
+      }
+
+      /* Sidebar mimicking OpenCode Desktop */
+      .sidebar {
+        width: var(--oc-sidebar-w, 248px);
+        flex-shrink: 0;
+        background: var(--v2-background-bg-layer-01, rgba(12, 12, 15, 0.56));
+        border-right: 1px solid rgba(255, 255, 255, 0.07);
+        display: flex;
+        flex-direction: column;
+        padding: 14px 12px;
+        gap: 6px;
+        transition: width 200ms cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 4px 8px 12px;
+        margin-bottom: 4px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      }
+      .brand-name {
+        font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Consolas, monospace;
+        font-size: 13px;
+        font-weight: 600;
+        letter-spacing: 0.06em;
+        color: #f4f4f5;
+      }
+      .badge {
+        font-size: 10px;
+        font-weight: 500;
+        padding: 2px 7px;
+        border-radius: 6px;
+        background: rgba(255, 255, 255, 0.05);
+        color: #a1a1aa;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+      }
+
+      .side-btn {
+        width: 100%;
+        padding: 8px 10px;
+        border-radius: 8px;
+        border: 1px solid transparent;
+        background: transparent;
+        color: #d4d4d8;
+        font-size: 12.5px;
+        font-weight: 500;
+        text-align: left;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      .side-btn:hover {
+        background: rgba(255, 255, 255, 0.05);
+        color: #f4f4f5;
+      }
+      .side-btn-primary {
+        background: rgba(255, 255, 255, 0.05);
+        border-color: rgba(255, 255, 255, 0.08);
+        color: #f4f4f5;
+        margin-bottom: 6px;
+      }
+      .kbd-hint {
+        font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+        font-size: 10px;
+        color: #71717a;
+        flex-shrink: 0;
+      }
+
+      .demo-label {
+        font-size: 10.5px;
+        font-weight: 500;
+        letter-spacing: 0.04em;
+        color: #71717a;
+        margin-top: 12px;
+        padding: 0 8px 2px;
+      }
+
+      .side-footer {
+        margin-top: auto;
+        font-size: 11px;
+        color: #71717a;
+        padding: 10px 8px 2px;
+        border-top: 1px solid rgba(255, 255, 255, 0.06);
+        line-height: 1.55;
+      }
+      .side-footer strong {
+        color: #d4d4d8;
+        font-weight: 500;
+      }
+
+      /* Main workspace */
+      .main {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        position: relative;
+        min-width: 0;
+      }
+
+      .topbar {
+        height: 44px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 20px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+        background: rgba(var(--oc-surface-rgb, 12, 12, 15), 0.36);
+        font-size: 12px;
+        color: #a1a1aa;
+      }
+      .status-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 11px;
+        color: #d4d4d8;
+        padding: 3px 9px;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        background: rgba(255, 255, 255, 0.03);
+      }
+      .status-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: rgb(var(--oc-active-rgb, 125, 211, 252));
+      }
+
+      .stage {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 0 24px 24px;
+        overflow-y: auto;
+        gap: 16px;
+        position: relative;
+      }
+      .stage.has-chat {
+        justify-content: flex-start;
+      }
+
+      /* Realistic sticky session header mimicking OpenCode Desktop */
+      .session-sticky-header {
+        display: none;
+        position: sticky;
+        top: 0;
+        z-index: 6;
+        flex-shrink: 0;
+        width: 100%;
+        max-width: var(--oc-chat-max-w, 820px);
+        padding: 12px 16px;
+        margin-top: 0;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        background: rgba(var(--oc-surface-rgb, 12, 12, 15), min(0.92, calc(var(--oc-surface-alpha, 0.68) + 0.16)));
+        backdrop-filter: blur(var(--oc-surface-blur, 16px)) saturate(140%);
+        -webkit-backdrop-filter: blur(var(--oc-surface-blur, 16px)) saturate(140%);
+        align-items: center;
+        justify-content: space-between;
+        border-radius: 0 0 var(--oc-radius, 12px) var(--oc-radius, 12px);
+      }
+      .stage.has-chat .session-sticky-header {
+        display: flex;
+      }
+      .session-title {
+        font-size: 13.5px;
+        font-weight: 600;
+        color: #f4f4f5;
+      }
+      .session-meta {
+        font-size: 11px;
+        color: #a1a1aa;
+        font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Consolas, monospace;
+      }
+
+      .empty-hero {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 10px;
+        transition: opacity 0.2s ease;
+      }
+      .stage.has-chat .empty-hero {
+        display: none;
+      }
+
+      .logo-wordmark {
+        font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Consolas, monospace;
+        font-size: 32px;
+        font-weight: 500;
+        letter-spacing: 0.22em;
+        padding-left: 0.22em;
+        color: rgba(244, 244, 245, 0.26);
+        user-select: none;
+      }
+      .hero-sub {
+        font-size: 12.5px;
+        color: #71717a;
+      }
+
+      /* Chat Feed */
+      .chat-feed {
+        width: 100%;
+        max-width: var(--oc-chat-max-w, 820px);
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        padding-bottom: 16px;
+      }
+
+      .msg {
+        padding: 13px 16px;
+        border-radius: var(--oc-radius, 12px);
+        font-size: calc(13.5px * var(--oc-font-scale, 1));
+        line-height: 1.62;
+        max-width: 92%;
+      }
+      .msg-user {
+        align-self: flex-end;
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+      }
+      .msg-ai {
+        align-self: flex-start;
+        width: 100%;
+        background: rgba(16, 16, 20, 0.65);
+        border: 1px solid rgba(255, 255, 255, 0.07);
+      }
+      .msg-meta {
+        font-size: 10.5px;
+        font-weight: 500;
+        letter-spacing: 0.06em;
+        color: rgb(var(--oc-active-rgb, 125, 211, 252));
+        margin-bottom: 6px;
+        font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      }
+      .msg pre {
+        margin: 10px 0 0;
+        padding: 12px 14px;
+        border-radius: calc(var(--oc-radius, 12px) - 3px);
+        background: rgba(8, 8, 11, 0.78);
+        font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Consolas, monospace;
+        font-size: 12px;
+        color: #d4d4d8;
+        overflow-x: auto;
+      }
+
+      /* Prompt Dock */
+      .prompt-wrap {
+        width: 100%;
+        max-width: var(--oc-chat-max-w, 820px);
+        padding: 0 24px 28px;
+        margin: 0 auto;
+      }
+
+      .prompt-card {
+        border-radius: var(--oc-radius, 12px);
+        padding: 14px 16px 12px;
+        background: #111114;
+        border: 1px solid rgba(255, 255, 255, 0.09);
+      }
+
+      .prompt-textarea {
+        width: 100%;
+        min-height: 52px;
+        max-height: 180px;
+        resize: none;
+        background: transparent;
+        border: none;
+        outline: none;
+        color: #f4f4f5;
+        font-size: calc(13.5px * var(--oc-font-scale, 1));
+        line-height: 1.55;
+        font-family: inherit;
+      }
+      .prompt-textarea::placeholder {
+        color: #52525b;
+      }
+
+      .prompt-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin-top: 10px;
+        padding-top: 10px;
+        border-top: 1px solid rgba(255, 255, 255, 0.06);
+      }
+
+      .controls-left {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .pill-btn {
+        padding: 5px 10px;
+        border-radius: 7px;
+        font-size: 12px;
+        font-weight: 500;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        background: rgba(255, 255, 255, 0.03);
+        color: #a1a1aa;
+        cursor: pointer;
+      }
+      .pill-btn[data-active="true"] {
+        border-color: rgba(var(--oc-active-rgb, 125, 211, 252), 0.42);
+        background: rgba(var(--oc-active-rgb, 125, 211, 252), 0.12);
+        color: #f4f4f5;
+      }
+
+      .send-btn {
+        padding: 6px 13px;
+        border-radius: 8px;
+        border: 1px solid rgba(var(--oc-active-rgb, 125, 211, 252), 0.42);
+        background: rgba(var(--oc-active-rgb, 125, 211, 252), 0.15);
+        color: #f4f4f5;
+        font-size: 12px;
+        font-weight: 500;
+        cursor: pointer;
+      }
+
+      .meta-strip {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 8px;
+        padding: 0 4px;
+        font-size: 11px;
+        color: #52525b;
+      }
+
+      @media (max-width: 768px) {
+        .sidebar { display: none; }
+      }
+    </style>
+  </head>
+  <body data-oc-mode="build">
+    <div id="root">
+      <aside class="sidebar">
+        <div class="brand">
+          <span class="brand-name">opencode</span>
+          <span class="badge">v1.1</span>
+        </div>
+
+        <button class="side-btn side-btn-primary" id="newSessionBtn" data-component="button-v2">
+          <span>New session</span>
+          <span class="kbd-hint">Ctrl+N</span>
+        </button>
+
+        <div class="demo-label">Boot Unlock</div>
+        <button class="side-btn" id="testGlassBtn" data-component="button-v2">
+          <span>Minimal Glass</span>
+          <span class="kbd-hint">&#8599;</span>
+        </button>
+        <button class="side-btn" id="testMatrixBtn" data-component="button-v2">
+          <span>Matrix Lock</span>
+          <span class="kbd-hint">&#8599;</span>
+        </button>
+        <button class="side-btn" id="testVaultBtn" data-component="button-v2">
+          <span>Cipher Vault</span>
+          <span class="kbd-hint">&#8599;</span>
+        </button>
+        <button class="side-btn" id="testBiometricBtn" data-component="button-v2">
+          <span>Fingerprint Scan</span>
+          <span class="kbd-hint">&#8599;</span>
+        </button>
+
+        <div class="demo-label">Studio &amp; Controls</div>
+        <button class="side-btn" id="openPaletteBtn" data-component="button-v2">
+          <span>Command Palette (Alt+K)</span>
+          <span class="kbd-hint">Alt+K</span>
+        </button>
+        <button class="side-btn" id="demoChatBtn" data-component="button-v2">
+          <span>Simulate AI Reply</span>
+          <span class="kbd-hint">&#9656;</span>
+        </button>
+
+        <div class="side-footer">
+          <strong>BetterLook</strong>: <strong>Alt+S</strong> Studio &middot; <strong>Alt+K</strong> Palette &middot; <strong>Alt+Z</strong> Zen &middot; <strong>Alt+L</strong> Lock.
+        </div>
+      </aside>
+
+      <main class="main">
+        <header class="topbar">
+          <span>BetterLook for OpenCode &middot; Preview v1.1</span>
+          <span class="status-pill"><span class="status-dot"></span><span id="statusIndicator">Build</span></span>
+        </header>
+
+        <section class="stage" id="stage">
+          <div class="session-sticky-header" data-component="session-header" data-slot="session-turn-sticky-title">
+            <span class="session-title">Greeting</span>
+            <span class="session-meta">Sticky Header &middot; Scroll Check</span>
+          </div>
+          <div class="empty-hero">
+            <div class="logo-wordmark" data-component="logo-mark">opencode</div>
+            <div class="hero-sub">Press Alt+S for BetterLook Studio, Alt+K for Command Palette, Alt+Z for Zen, or Alt+L to Lock.</div>
+          </div>
+          <div class="chat-feed" id="chatFeed"></div>
+        </section>
+
+        <div class="prompt-wrap">
+          <form class="prompt-card" id="promptForm" data-component="dock-prompt" data-oc-skin-prompt="true">
+            <textarea
+              id="promptInput"
+              class="prompt-textarea"
+              placeholder="Ask anything... (Enter to preview streaming shimmer & auto-dim)"
+            ></textarea>
+            <div class="prompt-bar">
+              <div class="controls-left">
+                <button type="button" class="pill-btn" id="modeBuildBtn" data-component="button-v2" data-active="true">Build</button>
+                <button type="button" class="pill-btn" id="modePlanBtn" data-component="button-v2" data-active="false">Plan</button>
+                <span style="font-size:11px;color:#71717a;margin-left:6px;">Default model</span>
+              </div>
+              <button type="submit" class="send-btn" id="sendBtn" data-component="button" data-variant="primary">Send</button>
+            </div>
+          </form>
+          <div class="meta-strip">
+            <span>Workspace: E:\Game\CustomSkinOpenCode</span>
+            <span>Alt+S Studio &middot; Alt+K Palette &middot; Alt+Z Zen &middot; Alt+L Lock</span>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <script src="../src/runtime/icons.js"></script>
+    <script src="../src/runtime/fx.js"></script>
+    <script src="../src/runtime/boot.js"></script>
+    <script src="../src/runtime/widgets.js"></script>
+    <script src="../src/runtime/runtime.js"></script>
+    <script>
+      (function () {
+        const stage = document.getElementById("stage");
+        const chatFeed = document.getElementById("chatFeed");
+        const promptForm = document.getElementById("promptForm");
+        const promptInput = document.getElementById("promptInput");
+        const modeBuildBtn = document.getElementById("modeBuildBtn");
+        const modePlanBtn = document.getElementById("modePlanBtn");
+        const statusIndicator = document.getElementById("statusIndicator");
+        const newSessionBtn = document.getElementById("newSessionBtn");
+        const testMatrixBtn = document.getElementById("testMatrixBtn");
+        const testVaultBtn = document.getElementById("testVaultBtn");
+        const testBiometricBtn = document.getElementById("testBiometricBtn");
+        const testGlassBtn = document.getElementById("testGlassBtn");
+        const openPaletteBtn = document.getElementById("openPaletteBtn");
+        const demoChatBtn = document.getElementById("demoChatBtn");
+
+        function setMode(mode) {
+          document.body.setAttribute("data-oc-mode", mode);
+          modeBuildBtn.setAttribute("data-active", String(mode === "build"));
+          modePlanBtn.setAttribute("data-active", String(mode === "plan"));
+          statusIndicator.textContent = mode === "plan" ? "Plan" : "Build";
+        }
+
+        modeBuildBtn.addEventListener("click", () => setMode("build"));
+        modePlanBtn.addEventListener("click", () => setMode("plan"));
+
+        function appendMessage(role, text, codeSnippet) {
+          stage.classList.add("has-chat");
+          const el = document.createElement("div");
+          el.className = "msg " + (role === "user" ? "msg-user" : "msg-ai");
+          el.setAttribute("data-component", role === "user" ? "user-message" : "assistant-message");
+
+          const meta = document.createElement("div");
+          meta.className = "msg-meta";
+          meta.textContent = role === "user" ? "you" : "opencode";
+          el.appendChild(meta);
+
+          const body = document.createElement("div");
+          body.textContent = text;
+          el.appendChild(body);
+
+          if (codeSnippet) {
+            const pre = document.createElement("pre");
+            pre.setAttribute("data-component", "markdown-code");
+            pre.textContent = codeSnippet;
+            el.appendChild(pre);
+          }
+          chatFeed.appendChild(el);
+          stage.scrollTop = stage.scrollHeight;
+        }
+
+        function simulateReply(userText) {
+          appendMessage("user", userText);
+          document.body.setAttribute("data-oc-streaming", "true");
+          statusIndicator.textContent = "Generating...";
+
+          setTimeout(() => {
+            document.body.removeAttribute("data-oc-streaming");
+            const mode = document.body.getAttribute("data-oc-mode") || "build";
+            statusIndicator.textContent = mode === "plan" ? "Plan" : "Build";
+            appendMessage(
+              "assistant",
+              "BetterLook v1.0 applied balanced frosted surfaces and an opaque sticky session header ('Greeting') above. Scroll this feed to confirm chat text passes cleanly underneath without colliding with the header.",
+              "npx betterlook-opencode status\nnpx betterlook-opencode doctor\nnpx betterlook-opencode apply\nnpx betterlook-opencode revert"
+            );
+            if (chatFeed.children.length < 4) {
+              appendMessage("user", "Can we also verify longer multi-turn scroll behavior under the sticky header?");
+              appendMessage(
+                "assistant",
+                "Yes — press Alt+S for BetterLook Studio (Panel Contrast: Clear / Balanced / Readable, Wallpaper Fit & Position), Alt+K for the Command Palette, Alt+Z for instant Zen Mode, or Alt+L to preview your Boot Lock screen.",
+                "// Keyboard shortcuts\n// Alt+S -> BetterLook Studio\n// Alt+K -> Command Palette\n// Alt+Z -> Instant Zen Mode\n// Alt+L -> Lock Workspace"
+              );
+            }
+          }, 1200);
+        }
+
+        promptForm.addEventListener("submit", (e) => {
+          e.preventDefault();
+          const text = promptInput.value.trim() || "Preview Obsidian Glass surface, PC Telemetry HUD, and streaming shimmer.";
+          promptInput.value = "";
+          simulateReply(text);
+        });
+
+        promptInput.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" && !e.shiftKey) {
+            e.preventDefault();
+            promptForm.requestSubmit();
+          }
+        });
+
+        newSessionBtn.addEventListener("click", () => {
+          chatFeed.innerHTML = "";
+          stage.classList.remove("has-chat");
+        });
+
+        testMatrixBtn.addEventListener("click", () => {
+          if (window.OpenCodeSkin) window.OpenCodeSkin.previewLock("matrix-lock");
+        });
+
+        testVaultBtn.addEventListener("click", () => {
+          if (window.OpenCodeSkin) window.OpenCodeSkin.previewLock("cipher-vault");
+        });
+
+        testBiometricBtn.addEventListener("click", () => {
+          if (window.OpenCodeSkin) window.OpenCodeSkin.previewLock("fingerprint-scan");
+        });
+
+        testGlassBtn.addEventListener("click", () => {
+          if (window.OpenCodeSkin) window.OpenCodeSkin.previewLock("slide-glass");
+        });
+
+        openPaletteBtn.addEventListener("click", () => {
+          if (window.OpenCodeSkin) window.OpenCodeSkin.togglePalette(true);
+        });
+
+        demoChatBtn.addEventListener("click", () => {
+          simulateReply("Preview streaming shimmer line and auto-dim.");
+        });
+      })();
+    </script>
+  </body>
+</html>
